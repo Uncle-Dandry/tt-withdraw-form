@@ -1,36 +1,128 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Withdraw USDT Form
 
-## Getting Started
+Реализация формы согласно `docs/TERMS_OF_REFERENCE.md`.
 
-First, run the development server:
+## Стек
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Next.js 16
+- TypeScript
+- React Hook Form + Zod
+- TanStack Query
+- Axios
+- Tailwind CSS
+- Vitest + Testing Library + MSW
+- Playwright (E2E)
+
+## Фичи
+
+- Страница `Withdraw` с обязательными полями:
+  - `amount` (`> 0`)
+  - `destination` (`0x...`) предполагаем, что используется одна из сетей Ethereum
+  - `confirm` (checkbox)
+- Кнопка submit активна только при валидной форме и блокируется во время запроса
+- API-интеграция (сделана моком на next.js routes):
+  - `POST /v1/withdrawals`
+  - `GET /v1/withdrawals/{id}`
+- Для работы с запросами и состояниями используется TanStack Query
+- При создании заявки отправляется `idempotency_key`
+- `409 Conflict` показывается понятным текстом
+- Для сетевых ошибок и `5xx` включен retry
+- Состояния UI: `idle / loading / success / error`
+- Защита от двойного submit
+- История последних заявок на фронте (до 20, новые сверху, хранится в упрощенной форме)
+- Восстановление последней заявки после reload (TTL 5 минут из localStorage)
+
+## Упрощения
+
+- Один пользователь
+- Одна валюта: `USDT`
+- Логика ориентирована на Ethereum-подобный сценарий:
+  - `destination` валидируется как адрес с префиксом `0x`
+- Реальная Web3/on-chain интеграция не требуется (используется локальный mock API), amount отправляется без преобразования в BigInt
+- Без полноценной auth-системы
+
+## Архитектура
+
+- `app/` — роутинг Next.js и mock API route handlers
+- `src/entities/withdrawal` — доменные типы и API-функции
+- `src/features/create-withdrawal` — модель формы, UI, persistence, история
+- `src/shared` — общий API-клиент и UI-примитивы
+
+Кастомные `Input`, `NumberInput`, `Checkbox` сделаны на базе библиотеки `shadcn/ui` и упрощены под задачу.
+
+## Безопасность
+
+- Рекомендуемый прод-подход:
+  - `HttpOnly + Secure + SameSite` cookies
+  - CSRF-токен для защиты от одноименных атак
+
+## Переменные окружения
+
+При необходимости можно скопировать `.env.example` в `.env.local` и добавить свою API, если она соответствует заявленной схеме:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Пустое значение по умолчанию означает same-origin запросы (на нем работавют встроенные мок- route handlers в этом проекте).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Локальный запуск
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm install
+pnpm dev
+```
 
-## Learn More
+Открыть: `http://localhost:3000`.
 
-To learn more about Next.js, take a look at the following resources:
+## Скрипты
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm dev
+pnpm build
+pnpm start
+pnpm lint
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+pnpm test
+pnpm test:watch
+pnpm test:e2e
+pnpm test:e2e:ui
+```
 
-## Deploy on Vercel
+## Тестирование
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Unit/Integration (Vitest)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Реализованы 3 обязательных теста из ТЗ:
+
+1. Happy-path submit
+2. Ошибка API (`409`)
+3. Защита от двойного submit
+
+Запуск:
+
+```bash
+pnpm test
+```
+
+### E2E (Playwright)
+
+Реализован дополнительный E2E сценарий:
+
+- отправка заявки через UI
+- проверка появления в истории
+- reload страницы и проверка восстановления
+
+Запуск:
+
+```bash
+pnpm test:e2e
+```
+
+## Ручная проверка
+
+1. Заполнить валидную форму (`amount`, `destination` с `0x`, включенный `confirm`)
+2. Убедиться, что во время запроса submit заблокирован
+3. Убедиться, что заявка появляется в истории
+4. Смоделировать `409` и проверить понятный текст ошибки
+5. Перезагрузить страницу и проверить восстановление последней заявки в течение 5 минут

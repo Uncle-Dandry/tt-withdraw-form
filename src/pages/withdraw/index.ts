@@ -1,1 +1,1 @@
-export { WithdrawPage } from "./ui/WithdrawPage"
+export { WithdrawPage } from './ui/WithdrawPage'

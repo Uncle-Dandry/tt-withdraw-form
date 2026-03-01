@@ -36,7 +36,9 @@ const parseCreateWithdrawalBody = (
     return null
   }
 
-  const currency = body.currency as 'USDT' ?? 'USDT' // temp as USDT
+  const currency = body.currency ?? 'USDT' // temp as USDT
+
+  if (currency !== 'USDT') return null
 
   return {
     amount: body.amount,

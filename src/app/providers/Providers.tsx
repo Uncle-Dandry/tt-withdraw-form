@@ -1,6 +1,6 @@
-import { ReactNode } from "react"
+import { ReactNode } from 'react'
 
-import { AppQueryClientProvider } from "./QueryClientProvider"
+import { AppQueryClientProvider } from './QueryClientProvider'
 
 export const Providers = ({ children }: { children: ReactNode }) => (
   <AppQueryClientProvider>
